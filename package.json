@@ -59,12 +59,38 @@
   ],
   "preferences": [
     {
+      "name": "authProvider",
+      "title": "Auth Provider",
+      "description": "Choose whether to authenticate with OpenAI API key or ChatGPT OAuth access token",
+      "type": "dropdown",
+      "data": [
+        {
+          "title": "OpenAI API Key",
+          "value": "apiKey"
+        },
+        {
+          "title": "ChatGPT OAuth",
+          "value": "oauth"
+        }
+      ],
+      "default": "apiKey",
+      "required": true
+    },
+    {
       "name": "api",
       "label": "Open AI API",
       "description": "Enter your personal Open AI API",
       "type": "password",
       "title": "API",
-      "required": true
+      "required": false
+    },
+    {
+      "name": "oauthAccessToken",
+      "label": "ChatGPT OAuth Access Token",
+      "description": "Enter your ChatGPT OAuth access token",
+      "type": "password",
+      "title": "OAuth Access Token",
+      "required": false
     },
     {
       "name": "isAutoLoad",
