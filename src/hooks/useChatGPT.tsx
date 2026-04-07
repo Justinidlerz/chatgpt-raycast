@@ -1,17 +1,36 @@
 import { getPreferenceValues } from "@raycast/api";
 import { Configuration, OpenAIApi } from "openai";
-import { useState } from "react";
+import { useMemo } from "react";
 
-export function useChatGPT(): OpenAIApi {
-  const [chatGPT] = useState(() => {
-    const apiKey = getPreferenceValues<{
-      api: string;
-    }>().api;
+type AuthProvider = "apiKey" | "oauth";
 
-    const config = new Configuration({ apiKey });
+interface AuthPreferences {
+  authProvider?: AuthProvider;
+  api?: string;
+  oauthAccessToken?: string;
+}
 
-    return new OpenAIApi(config);
-  });
+export interface ChatGPTClient {
+  client: OpenAIApi;
+  isReady: boolean;
+  authProvider: AuthProvider;
+}
 
-  return chatGPT;
+export function useChatGPT(): ChatGPTClient {
+  const prefs = getPreferenceValues<AuthPreferences>();
+
+  return useMemo(() => {
+    const authProvider = prefs.authProvider ?? "apiKey";
+
+    // We branch authentication here so both legacy API key and ChatGPT OAuth are supported.
+    const config =
+      authProvider === "oauth"
+        ? new Configuration({ accessToken: prefs.oauthAccessToken })
+        : new Configuration({ apiKey: prefs.api });
+
+    const client = new OpenAIApi(config);
+    const isReady = authProvider === "oauth" ? Boolean(prefs.oauthAccessToken) : Boolean(prefs.api);
+
+    return { client, isReady, authProvider };
+  }, [prefs.authProvider, prefs.api, prefs.oauthAccessToken]);
 }

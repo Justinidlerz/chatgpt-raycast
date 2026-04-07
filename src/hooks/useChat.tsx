@@ -18,9 +18,21 @@ export function useChat<T extends Chat>(props: T[]): ChatHook {
   const isAutoTTS = useAutoTTS();
   const proxy = useProxy();
 
-  const chatGPT = useChatGPT();
+  const { client: chatGPT, isReady, authProvider } = useChatGPT();
 
   async function ask(question: string, model: Model) {
+    if (!isReady) {
+      await showToast({
+        title: "Missing credentials",
+        message:
+          authProvider === "oauth"
+            ? "Please set your ChatGPT OAuth access token in extension preferences"
+            : "Please set your OpenAI API key in extension preferences",
+        style: Toast.Style.Failure,
+      });
+      return;
+    }
+
     setLoading(true);
     const toast = await showToast({
       title: "Getting your answer...",
@@ -51,7 +63,7 @@ export function useChat<T extends Chat>(props: T[]): ChatHook {
         },
         {
           proxy,
-        }
+        },
       )
       .then((res) => {
         chat = { ...chat, answer: res.data.choices.map((x) => x.message)[0]?.content ?? "" };
@@ -85,6 +97,9 @@ export function useChat<T extends Chat>(props: T[]): ChatHook {
           toast.message = err?.message;
         }
         toast.style = Toast.Style.Failure;
+      })
+      .finally(() => {
+        setLoading(false);
       });
   }
 
@@ -94,6 +109,6 @@ export function useChat<T extends Chat>(props: T[]): ChatHook {
 
   return useMemo(
     () => ({ data, setData, isLoading, setLoading, selectedChatId, setSelectedChatId, ask, clear }),
-    [data, setData, isLoading, setLoading, selectedChatId, setSelectedChatId, ask, clear]
+    [data, setData, isLoading, setLoading, selectedChatId, setSelectedChatId, ask, clear],
   );
 }
